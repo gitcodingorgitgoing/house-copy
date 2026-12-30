@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- This line makes the browser refuse to load or send anything. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>House Copy</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzJhMGYwYSIvPjxyZWN0IHg9IjEiIHk9IjEiIHdpZHRoPSIzMCIgaGVpZ2h0PSIzMCIgcng9IjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q5YjM2YSIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHBhdGggZD0iTTEwIDVoMTZ2MjJIMTB6IiBmaWxsPSIjM2ZhOWYwIi8+CiAgPHBhdGggZD0iTTYgNWgxNXYxMmwtNyA4SDZ6IiBmaWxsPSIjZjRlOGNjIi8+PHBhdGggZD0iTTIxIDE3aC03djh6IiBmaWxsPSIjZmZmIi8+CiAgPHBhdGggZD0iTTkgOWg5IiBzdHJva2U9IiNhMzMwMWMiIHN0cm9rZS13aWR0aD0iMyIvPjxwYXRoIGQ9Ik05IDE0aDYiIHN0cm9rZT0iIzNhMmMxYSIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjwvc3ZnPgo=">
+<style>
+/* ---------- Colours, taken from the card art in the notes ---------- */
+:root {
+  --night: #0b0807;      /* behind everything */
+  --wood: #1a1009;       /* panels */
+  --gold: #d9b36a;       /* frames and titles, on every deck */
+  --lamp: #f0c987;       /* the lantern, from the Hero Couple deck */
+  --bone: #efe4cf;       /* ordinary text */
+  --ember: #ff8a72;      /* the red of room -1 */
+  --paper: #e9ddc3;      /* customer copy, from the Deck of Exchange */
+  --ink: #1c1610;
+  --deep: #04101f;       /* house copy, from the Glass Channel deck */
+  --blue: #8fd8ff;
+  --title: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --text: Georgia, "Times New Roman", serif;
+  --print: Consolas, "Courier New", monospace;
+  --glow: .25;           /* how warm the room is. Yes raises it */
+  --corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' fill='none' stroke='%23d9b36a'%3E%3Cpath d='M2 33V12L12 2h21M7 33V15l8-8h18' /%3E%3Cpath d='M12 21c0-6 3-9 9-9' /%3E%3Ccircle cx='21' cy='21' r='1.6' fill='%23d9b36a'/%3E%3C/svg%3E");
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--night); }
+body {
+  margin: 0; min-height: 100vh; color: var(--bone);
+  font: 1.0625rem/1.6 var(--text);
+  background: radial-gradient(120% 80% at 50% 0, #21140d 0, var(--night) 62%) fixed;
+}
+main { max-width: 1240px; margin: 0 auto; padding: 1.25rem clamp(.75rem, 3vw, 2rem) 3rem; }
+h1, h2, h3 { font-family: var(--title); font-weight: 400; color: var(--gold); line-height: 1.2; margin: 0 0 .6em; text-wrap: balance; }
+h1 { font-size: clamp(2.1rem, 7vw, 3.6rem); letter-spacing: .06em; }
+h2 { font-size: clamp(1.45rem, 4vw, 2rem); letter-spacing: .03em; }
+h3 { font-size: 1.15rem; }
+[tabindex="-1"]:focus { outline: none; }
+p { margin: 0 0 1em; overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
+
+/* ---------- Buttons and fields ---------- */
+button, summary { font: inherit; cursor: pointer; }
+button {
+  min-height: 48px; padding: .55rem 1.2rem; color: var(--bone);
+  background: #22160d; border: 1px solid var(--gold); border-radius: 3px;
+  box-shadow: inset 0 0 0 3px #22160d, inset 0 0 0 4px #d9b36a55;
+  transition: background .2s, box-shadow .2s;
+}
+button:hover { background: #38230f; box-shadow: inset 0 0 0 3px #38230f, inset 0 0 0 4px var(--gold); }
+button.main { background: var(--gold); color: var(--ink); box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 4px #1c161066; }
+button.main:hover { background: var(--lamp); }
+button.quiet { background: none; border-color: transparent; box-shadow: none; text-decoration: underline; text-underline-offset: .25em; padding-inline: .5rem; }
+button small { display: block; font-size: .8rem; opacity: .9; line-height: 1.2; }
+.row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+label { display: block; margin-bottom: .3rem; }
+input[type=text], textarea {
+  width: 100%; min-height: 48px; padding: .6rem .8rem; font: inherit; color: var(--bone);
+  background: #120b07; border: 1px solid #a98a50; border-radius: 3px;
+}
+textarea { min-height: 84px; resize: vertical; }
+input[type=range] { width: 100%; height: 44px; accent-color: var(--gold); }
+.hint { font-size: .95rem; color: #cdbb9c; }
+
+/* ---------- The gold frame every card has ---------- */
+.card {
+  position: relative; padding: 2.9rem clamp(1.4rem, 4vw, 2.6rem); background: linear-gradient(#1a1009f2, #0f0906f2);
+  border: 1px solid #d9b36a88; border-radius: 10px;
+}
+.card::before, .card::after { content: ""; position: absolute; inset: 7px; pointer-events: none; }
+.card::before { background: var(--corner) 0 0 no-repeat; }
+.card::after { background: var(--corner) 0 0 no-repeat; transform: rotate(180deg); }
+.narrow { max-width: 640px; margin-inline: auto; }
+
+/* ---------- The door ---------- */
+#door { text-align: center; }
+#door .art { width: min(300px, 70%); height: auto; margin: 0 auto .5rem; display: block; }
+.slip {
+  max-height: 8.6em; overflow: auto; text-align: left; margin: 1.4rem 0; padding: .9rem 1rem;
+  background: var(--paper); color: var(--ink); font: .95rem/1.5 var(--print); border-radius: 2px;
+}
+#door .row { justify-content: center; }
+
+/* ---------- The table ---------- */
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; margin-bottom: .9rem; }
+.exit { border-color: #9fd6a8; box-shadow: 0 0 18px #9fd6a833; }
+#tab { font-family: var(--print); font-size: .95rem; min-width: 9em; }
+.table { display: grid; gap: 1rem; }
+@media (min-width: 860px) { .table { grid-template-columns: 1.35fr 1fr; align-items: stretch; } .scene { align-self: start; aspect-ratio: 4/3; } }
+.scene { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid #d9b36a88; background: #0a0605; min-height: 210px; }
+.scene svg { display: block; width: 100%; height: 100%; max-height: 46vh; }
+@media (min-width: 860px) { .scene svg { max-height: none; } }
+@media (max-width: 859px) { .scene svg { aspect-ratio: 16/9; } }
+.scene .warm { opacity: calc(.25 + var(--glow) * .75); transition: opacity 1.2s; }
+.scene .her, .scene .man { transition: opacity .9s; }
+.scene .man { opacity: 0; }
+.man-near .scene .man { opacity: 1; }
+.man-near .scene .warm { opacity: .12; }
+.gone .scene .her { opacity: 0; }
+.scene .spark { animation: spark 3.6s infinite; }
+.scene .spark:nth-child(2n) { animation-delay: 1.1s; }
+.scene .spark:nth-child(3n) { animation-delay: 2.3s; }
+@keyframes spark { 0%, 70%, 100% { opacity: .15; } 82% { opacity: 1; } }
+.scene .lamp { animation: sway 7s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
+@keyframes sway { 50% { transform: rotate(2.2deg); } }
+/* After a third no, every light holds still. */
+.still .scene * { animation-play-state: paused; }
+.still .scene { filter: saturate(.15) brightness(.75); }
+.scene { transition: filter .25s; }
+#dark { position: fixed; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s; }
+.hit #dark { opacity: 1; }
+
+.talk { display: flex; flex-direction: column; min-height: 420px; }
+@media (max-width: 859px) { .talk { min-height: 380px; } }
+#line { font: italic clamp(1.35rem, 3.4vw, 1.75rem)/1.35 var(--title); color: #fff6e4; margin-bottom: .7rem; }
+#room { min-height: 3.2em; color: #dcc9a8; }
+#answers { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+#answers #ask { grid-column: 1 / -1; }
+#yes { font-size: calc(1.05rem + var(--glow) * .3rem); box-shadow: 0 0 calc(var(--glow) * 34px) #f0c98799, inset 0 0 0 3px var(--gold), inset 0 0 0 4px #1c161066; }
+#choices { margin-top: auto; display: grid; gap: .6rem; }
+#questions { margin: 0 0 1rem; padding: .8rem 0 0; border-top: 1px solid #d9b36a55; display: grid; gap: .5rem; }
+#questions button { text-align: left; }
+#told { padding: .7rem .9rem; border-left: 3px solid var(--ember); background: #2a0f0a; }
+.reader { margin: 0 auto 1rem; padding: .8rem 1.2rem; width: min(260px, 100%); text-align: center; font: 1.3rem/1.4 var(--print); background: #150c08; border: 2px solid #6d5532; border-radius: 8px; }
+.reader.bad { color: var(--ember); } .reader.good { color: #9df0a8; }
+
+#mine { max-width: 26em; margin: .9rem auto 0; text-align: center; color: var(--lamp); font: italic 1rem/1.4 var(--title); overflow-wrap: anywhere; min-height: 1.4em; }
+
+/* ---------- The two copies ---------- */
+.sheet { position: relative; max-width: 640px; margin: 0 auto; padding: 2rem clamp(1rem, 5vw, 2.4rem) 3rem; font: 1rem/1.5 var(--print);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 97.5% 100%, 95% calc(100% - 9px), 92.5% 100%, 90% calc(100% - 9px), 87.5% 100%, 85% calc(100% - 9px), 82.5% 100%, 80% calc(100% - 9px), 77.5% 100%, 75% calc(100% - 9px), 72.5% 100%, 70% calc(100% - 9px), 67.5% 100%, 65% calc(100% - 9px), 62.5% 100%, 60% calc(100% - 9px), 57.5% 100%, 55% calc(100% - 9px), 52.5% 100%, 50% calc(100% - 9px), 47.5% 100%, 45% calc(100% - 9px), 42.5% 100%, 40% calc(100% - 9px), 37.5% 100%, 35% calc(100% - 9px), 32.5% 100%, 30% calc(100% - 9px), 27.5% 100%, 25% calc(100% - 9px), 22.5% 100%, 20% calc(100% - 9px), 17.5% 100%, 15% calc(100% - 9px), 12.5% 100%, 10% calc(100% - 9px), 7.5% 100%, 5% calc(100% - 9px), 2.5% 100%, 0 calc(100% - 9px)); }
+.sheet h2 { color: inherit; text-align: center; margin-bottom: .2em; }
+.sheet .sub { text-align: center; margin-bottom: 1.6rem; }
+.sheet ul { list-style: none; margin: 0; padding: 0; }
+#cream { background: var(--paper); color: var(--ink); padding-bottom: 8.5rem; }
+#cream li { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; border-bottom: 1px dotted #8b7a5a; }
+#cream li span:last-child { text-align: right; }
+#cream .sum { font-size: 1.2rem; font-weight: 700; display: flex; justify-content: space-between; margin: 1rem 0 1.4rem; gap: 1rem; }
+/* The loose corner, with the blue sheet showing under it. */
+#lift { position: absolute; right: 0; bottom: 9px; width: 260px; height: 128px; padding: 0 .9rem .7rem 9.4rem; border: 0; border-radius: 0; box-shadow: none; text-align: right;
+  display: flex; align-items: flex-end; justify-content: flex-end; color: var(--blue); font: 1rem/1.25 var(--print);
+  background: linear-gradient(154deg, transparent 49%, #b9a67d 49.5%, #f6eedb 56%, #cdbb93 60%, var(--deep) 60.6%); }
+#lift:hover { background: linear-gradient(154deg, transparent 44%, #b9a67d 44.5%, #f6eedb 51%, #cdbb93 55%, var(--deep) 55.6%); }
+#lift:focus-visible { outline-offset: -4px; outline-color: #8a2f1f; }
+
+#blue { color: var(--blue); background: linear-gradient(#04101fee, #04101fee), repeating-linear-gradient(0deg, #1d6aa8 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, #1d6aa8 0 1px, transparent 1px 28px), var(--deep); transition: background-color .5s; }
+#blue h2 { text-shadow: 0 0 18px #4fb6ff; }
+#blue li.item { padding: 1rem 0; border-bottom: 1px solid #1f4c74; }
+#blue h3 { font: 700 1.05rem/1.4 var(--print); color: #cdeeff; margin: 0 0 .2em; }
+#blue p { margin: 0 0 .35em; }
+.says::before { content: "House : "; opacity: .8; }
+.kind { display: none; color: var(--lamp); font: italic 1.12rem/1.5 var(--title); padding-left: .9rem; border-left: 2px solid var(--lamp); margin-top: .5rem !important; }
+.lit .kind { display: block; }
+.lit #blue { box-shadow: none; background: radial-gradient(520px 420px at var(--x, 50%) var(--y, 240px), #6b431dcc, #2a1b12b3 55%, transparent), var(--deep); }
+.lit .says { opacity: .78; }
+/* A refused line is a hole with light coming through. */
+.hole { height: 58px; margin: .3rem auto .5rem; max-width: 400px; border-radius: 46% 54% 50% 50% / 58% 48% 52% 42%;
+  background: radial-gradient(closest-side, #fff0cf, #f0c987 55%, #a8702c); box-shadow: 0 0 34px #f0c98766, inset 0 6px 14px #3a1f0a; }
+details { margin-top: .5rem; }
+summary { min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: .25em; }
+summary::-webkit-details-marker { display: none; }
+.backs { display: grid; gap: .8rem; padding: .4rem 0 .6rem; font: 1rem/1.5 var(--text); }
+@media (min-width: 600px) { .backs { grid-template-columns: 1fr 1fr; } }
+.backs > div { padding: .8rem; border: 1px solid currentColor; border-radius: 6px; background: #04101f; }
+.backs b { display: block; font-weight: 400; font-family: var(--title); letter-spacing: .04em; }
+.backs .love { color: var(--lamp); }
+#lantern-bar { position: sticky; top: 0; z-index: 3; padding: .6rem 0; margin-bottom: .6rem; background: #0b0807f0; }
+#lantern-bar .row { justify-content: center; }
+#lantern[aria-pressed=true] { background: var(--lamp); color: var(--ink); box-shadow: 0 0 40px #f0c98788; }
+.guest { text-align: center; padding-top: 1.4rem; }
+.guest .name { position: relative; display: inline-block; font-size: clamp(1.25rem, 4.5vw, 1.6rem); margin: .3rem 0 1rem; }
+.guest.struck .name { text-decoration: line-through 4px var(--ember); }
+#blue button { background: #0a2036; border-color: var(--blue); color: #dff3ff; box-shadow: none; }
+#blue input { background: #020a14; border-color: var(--blue); color: var(--lamp); }
+.after { justify-content: center; margin-top: 1.6rem; }
+.burning .sheet { animation: burn 1.6s forwards; }
+@keyframes burn { 40% { filter: sepia(1) brightness(1.5) saturate(3); } 100% { opacity: 0; filter: brightness(0); transform: translateY(-40px) scale(.96); } }
+
+/* ---------- The crown ---------- */
+#crown { text-align: center; }
+#crown svg { width: 100%; max-width: 620px; height: auto; touch-action: none; cursor: grab; display: block; margin: 0 auto 1rem; border-radius: 10px; }
+#crown .crack { transition: opacity .3s; }
+
+/* ---------- The blank pad ---------- */
+#pad .grid { display: grid; gap: 1.2rem; }
+@media (min-width: 860px) { #pad .grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+#pad .field { margin-bottom: 1rem; }
+#offers { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+#offers li { padding: 1rem; background: var(--paper); color: var(--ink); border-radius: 3px; }
+#offers li p { margin-bottom: .5em; }
+#offers button { background: #fff8e8; color: var(--ink); border-color: #6d5532; box-shadow: none; }
+#padnote { min-height: 1.6em; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="dark" aria-hidden="true"></div>
+<main>
+
+<!-- 1. The door -->
+<section id="door" class="narrow">
+  <svg class="art" viewBox="0 0 300 190" aria-hidden="true">
+    <defs><radialGradient id="dg" cy="1"><stop stop-color="#f0c987" stop-opacity=".75"/><stop offset="1" stop-color="#f0c987" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="150" cy="178" rx="148" ry="110" fill="url(#dg)"/>
+    <path d="M70 180V80a80 74 0 0 1 160 0v100" fill="#120a06" stroke="#d9b36a" stroke-width="3"/>
+    <path d="M80 180V82a70 64 0 0 1 140 0v98" fill="#3a1d0e" stroke="#d9b36a"/>
+    <path d="M150 18V180M150 180 112 172V62l38-8 38 8v110z" fill="#7a3a1a" fill-opacity=".55" stroke="#f0c987" stroke-width="1.5"/>
+    <path d="M150 80 95 34M150 80 118 22M150 80 182 22M150 80 205 34" stroke="#d9b36a" stroke-opacity=".6"/>
+    <circle cx="143" cy="120" r="3" fill="#f0c987"/><circle cx="157" cy="120" r="3" fill="#f0c987"/>
+    <path d="M30 181h240M44 187h212" stroke="#d9b36a"/>
+  </svg>
+  <h1 tabindex="-1">House Copy</h1>
+  <p id="ashes" role="status"></p>
+  <p>One night at a table in room &minus;1. Afterwards you get the receipt, and then you get the other receipt.</p>
+  <div class="slip" id="slip" tabindex="0" aria-label="The slip at the door">
+    <p>TERMS OF ENTRY. By coming in you agree to be looked after. The House would like you to be comfortable.</p>
+    <p>The House will time how long you take. It will count the times you begin to say no and stop. It will notice the question you nearly asked, and the words you type and then erase. It has already started timing how long you spend on this slip.</p>
+    <p>All of it will be shown to you on paper before you go. None of it is saved, and none of it is sent anywhere. When you burn the copies or close this page, it is gone.</p>
+    <p>Please don't type anything private that you wouldn't want to see again in ten minutes. Never type a real card number or code. Nobody here will ask for one.</p>
+    <p>There is a green door on every screen at the table. It works. Leave whenever you like.</p>
+    <p>The woman at the table is a character. The offers are small, but the night has drinks, some pressure and one punch in it.</p>
+  </div>
+  <div class="row"><button class="main" id="comein">Come in</button><button id="topad">Write your own offers</button></div>
+</section>
+
+<!-- 2. The sentence -->
+<section id="sentence" class="narrow card" hidden>
+  <h2 tabindex="-1">Before the stairs</h2>
+  <p>Write one thing you wouldn't do tonight, whatever anyone said. It can be small. It will stay with you at the table.</p>
+  <label for="sent">Your sentence</label>
+  <input type="text" id="sent" maxlength="120" autocomplete="off" placeholder="I won't stay past one.">
+  <div class="row" style="margin-top:1.2rem"><button class="main" id="godown">Go down with it</button><button class="quiet" id="without">Go down without one</button></div>
+</section>
+
+<!-- 3. Her table -->
+<section id="table" hidden>
+  <h2 tabindex="-1" class="row" style="justify-content:center">Room &minus;1</h2>
+  <div class="bar">
+    <button class="exit" id="leave">The door &#8593;</button>
+    <button class="quiet" id="music" aria-pressed="false">Music : off</button>
+    <span id="tab"></span>
+  </div>
+  <div class="table">
+    <div class="scene"><svg viewBox="0 0 640 480" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A dim bar. A woman in white sits across the table from you. Her face is in shadow.">
+  <defs>
+    <radialGradient id="lampglow"><stop stop-color="#ffd58a" stop-opacity=".85"/><stop offset=".25" stop-color="#e58b3a" stop-opacity=".4"/><stop offset="1" stop-color="#c2461c" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#140a07"/><stop offset=".7" stop-color="#2b120c"/><stop offset="1" stop-color="#0c0504"/></linearGradient>
+    <linearGradient id="col"><stop stop-color="#120806"/><stop offset=".45" stop-color="#5a3518"/><stop offset="1" stop-color="#100705"/></linearGradient>
+    <linearGradient id="skin" x1="0" x2="1" y2=".5"><stop stop-color="#f4e9e2"/><stop offset=".5" stop-color="#a99a9a"/><stop offset="1" stop-color="#453a40"/></linearGradient>
+    <linearGradient id="dress" x2="1" y2=".7"><stop stop-color="#fffdf8"/><stop offset=".45" stop-color="#cfc6c8"/><stop offset="1" stop-color="#50464f"/></linearGradient>
+    <linearGradient id="hair" x2="1" y2=".6"><stop stop-color="#fff7ea"/><stop offset=".5" stop-color="#b9aeb2"/><stop offset="1" stop-color="#4a4149"/></linearGradient>
+    <linearGradient id="shade" x2="0" y2="1"><stop stop-color="#1a0f12" stop-opacity=".75"/><stop offset=".62" stop-color="#1a0f12" stop-opacity=".28"/><stop offset="1" stop-color="#1a0f12" stop-opacity="0"/></linearGradient>
+    <radialGradient id="velvet" cy=".2"><stop stop-color="#8a1f1a"/><stop offset=".6" stop-color="#4a0f0d"/><stop offset="1" stop-color="#1c0605"/></radialGradient>
+    <radialGradient id="vig"><stop offset=".55" stop-opacity="0"/><stop offset="1" stop-opacity=".8"/></radialGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#wall)"/>
+  <!-- the back bar -->
+  <g stroke="#8a642c" stroke-opacity=".7" fill="none"><path d="M196 292V120L320 62l124 58v172M208 292V127l112-52 112 52v165"/><path d="M196 180h248M196 236h248"/></g>
+  <g fill="#c9762c" fill-opacity=".55"><path d="M214 178v-26l4-8v-10h6v10l4 8v26zM236 178v-34h14v34zM258 178v-22l5-10v-8h5v8l5 10v22zM382 178v-30h12v30zM404 178v-24l4-8v-10h6v10l4 8v24zM216 234v-30h13v30zM238 234v-22l5-10v-8h5v8l5 10v22zM386 234v-26l4-8v-8h6v8l4 8v26zM412 234v-32h13v32z"/></g>
+  <g fill="#4d7d8c" fill-opacity=".5"><path d="M276 178v-30h9v30zM362 178v-26l4-8v-8h5v8l4 8v26zM424 178v-20h10v20zM260 234v-34h10v34z"/></g>
+  <!-- columns -->
+  <rect x="118" width="52" height="400" fill="url(#col)"/><rect x="470" width="52" height="400" fill="url(#col)"/>
+  <g stroke="#d9b36a" stroke-opacity=".55" fill="none"><path d="M118 96h52M118 104h52M470 96h52M470 104h52M130 104v250M144 104v250M158 104v250M482 104v250M496 104v250M510 104v250"/><path d="M118 96 144 60l26 36M470 96l26-36 26 36"/></g>
+  <!-- the number on the wall -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M44 128h20M78 104l12-10v64" stroke="#ff3b22" stroke-opacity=".3" stroke-width="13"/><path d="M44 128h20M78 104l12-10v64" stroke="#ff8a72" stroke-width="4.5"/><rect x="26" y="76" width="84" height="98" rx="6" stroke="#d9b36a" stroke-opacity=".5"/></g>
+  <!-- the stairs up -->
+  <g stroke="#9fd6a8" stroke-opacity=".7" fill="none"><path d="M548 330V150h74v180z" fill="#9fd6a8" fill-opacity=".16"/><path d="M554 330v-16h14v-16h14v-16h14v-16h20"/></g>
+  <!-- the man by the wall -->
+  <g class="man"><path d="M424 480c-4-90 6-150 34-176 14-10 26-14 30-22-14-12-20-30-18-50 2-24 18-38 38-38s36 14 38 38c2 20-4 38-18 50 4 8 16 12 30 22 28 26 40 86 38 176z" fill="#070404" stroke="#ff6a4a" stroke-opacity=".55" stroke-width="1.6"/><path d="M498 300l10 16 10-16-6 60h-8z" fill="#3a0f0b"/></g>
+  <!-- lamps -->
+  <g class="warm"><circle cx="232" cy="92" r="190" fill="url(#lampglow)"/><circle cx="412" cy="76" r="170" fill="url(#lampglow)"/><circle cx="320" cy="400" r="230" fill="url(#lampglow)" opacity=".6"/></g>
+  <g class="lamp"><path d="M232 0v66" stroke="#8a642c" stroke-width="2"/><path d="M216 72l16-12 16 12v30l-16 12-16-12z" fill="#ffcf7d" stroke="#8a642c" stroke-width="2.5"/><path d="M232 60v54M216 87h32" stroke="#8a642c"/></g>
+  <g class="lamp"><path d="M412 0v50" stroke="#8a642c" stroke-width="2"/><path d="M396 56l16-12 16 12v30l-16 12-16-12z" fill="#ffcf7d" stroke="#8a642c" stroke-width="2.5"/><path d="M412 44v54M396 71h32" stroke="#8a642c"/></g>
+  <!-- her -->
+  <g class="her">
+    <path d="M296 150c-8-34 14-58 42-56 10-14 36-10 38 8 14 6 14 26 2 34 4 22-4 44-16 56l-46 6c-10-10-17-28-20-48z" fill="url(#hair)"/>
+    <path d="M311 192c1 14-1 26-8 32l22 26 28-26c-6-8-8-20-6-36z" fill="url(#skin)"/>
+    <path d="M302 160c0-26 12-42 29-42s28 16 27 42c-1 24-14 44-28 44s-28-20-28-44z" fill="url(#skin)"/>
+    <path d="M302 160c0-26 12-42 29-42s28 16 27 42c-1 24-14 44-28 44s-28-20-28-44z" fill="url(#shade)"/>
+    <path d="M300 158c0-28 10-44 34-46 20 0 30 14 28 44-6-18-14-26-26-30-12 6-28 12-36 32z" fill="url(#hair)"/>
+    <path d="M306 134c8-16 22-26 40-22M340 100c12-8 26-2 26 8M352 112c10-2 20 4 18 14M362 150c2 14-2 26-8 36M298 164c-3 14-1 28 5 38" fill="none" stroke="#fffaf0" stroke-opacity=".55"/>
+    <path d="M304 218c-26 8-46 14-54 34-8 22-14 56-18 96l28 14 14-52 6 58h104l4-58 16 52 28-16c-6-44-14-76-24-96-8-16-28-24-52-32-8 12-18 18-27 18s-19-6-25-18z" fill="url(#dress)"/>
+    <path d="M304 218c6 12 16 18 25 18s19-6 27-18" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+    <path d="M274 310c2-24 6-40 14-52M388 310c-4-24-8-38-16-50M300 262c14 8 44 8 58 0M296 288c16 8 50 8 66 0M294 316c18 8 54 8 72 0" fill="none" stroke="#fff" stroke-opacity=".35"/>
+    <path d="M232 346c18 18 50 26 82 22l-2-12c-20 0-38-6-50-16zM432 344c-14 16-36 24-62 24v-12c16-2 26-8 34-18z" fill="url(#skin)"/>
+    <g fill="#fff"><path class="spark" d="M276 262l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path class="spark" d="M330 268l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path class="spark" d="M382 280l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path class="spark" d="M300 330l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path class="spark" d="M356 312l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path class="spark" d="M258 306l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path class="spark" d="M346 344l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
+  </g>
+  <!-- the table, a glass and the card reader -->
+  <ellipse cx="320" cy="424" rx="330" ry="72" fill="url(#velvet)" stroke="#d9b36a" stroke-opacity=".6" stroke-width="2"/>
+  <ellipse cx="320" cy="422" rx="300" ry="58" fill="none" stroke="#d9b36a" stroke-opacity=".3"/>
+  <path d="M196 372l7 34h18l7-34z" fill="#e9a24c" fill-opacity=".55" stroke="#ffe3b0"/><path d="M199 384h26" stroke="#ffe3b0" stroke-opacity=".6"/><ellipse cx="212" cy="372" rx="16" ry="4" fill="none" stroke="#ffe3b0"/>
+  <path d="M452 380l-14 22 22 10 14-22z" fill="#e9ddc3" stroke="#6d5532"/><path d="M450 388l12 5M447 393l12 5M444 398l9 4" stroke="#6d5532"/>
+  <rect width="640" height="480" fill="url(#vig)"/>
+</svg>
+</div>
+    <div class="card talk">
+      <p id="line"></p>
+      <div id="reader" class="reader" hidden></div>
+      <p id="room" role="status"></p>
+      <div id="questions" hidden></div>
+      <div id="answers">
+        <button class="main" id="yes">Yes</button>
+        <button id="no">No</button>
+        <button id="ask" class="quiet" aria-expanded="false">Ask something first</button>
+      </div>
+      <div id="choices" hidden></div>
+    </div>
+  </div>
+  <p id="mine"></p>
+</section>
+
+<!-- 4. The stairs -->
+<section id="stairs" class="narrow card" hidden>
+  <h2 tabindex="-1">On the stairs</h2>
+  <p>There was no clock down there. How long do you think you were at the table?</p>
+  <label for="guess">Your guess : <output id="guessed">10 minutes</output></label>
+  <input type="range" id="guess" min="1" max="60" value="10">
+  <p id="really" role="status" style="font-size:1.2rem"></p>
+  <div class="row"><button class="main" id="check">Look at your phone</button><button class="main" id="receipt" hidden>Take your receipt</button></div>
+</section>
+
+<!-- 5. The two copies -->
+<section id="copies" hidden>
+  <div id="top">
+    <div class="sheet" id="cream">
+      <h2 tabindex="-1">Room &minus;1</h2>
+      <p class="sub">CUSTOMER COPY</p>
+      <ul id="had"></ul>
+      <p class="sum"><span>TOTAL</span><span>nothing at all</span></p>
+      <p class="sub">Thank you for letting us look after you.<br>All prices are fair. Come again.</p>
+      <button id="lift">Lift the corner</button>
+    </div>
+  </div>
+  <div id="under" hidden>
+    <div id="lantern-bar"><div class="row">
+      <button id="lantern" aria-pressed="false">Hold up the lantern</button>
+      <button class="quiet" id="putback">Put the top sheet back</button>
+    </div></div>
+    <div class="sheet" id="blue">
+      <h2 tabindex="-1">Room &minus;1</h2>
+      <p class="sub">HOUSE COPY<br>not for the guest</p>
+      <ul id="pressed"></ul>
+      <div class="guest" id="guest">
+        <p>GUEST IS FILED UNDER</p>
+        <p class="name" id="name"></p>
+        <div class="row" style="justify-content:center"><button id="strike" aria-pressed="false">Cross it out</button></div>
+        <div id="own" hidden style="margin-top:1rem"><label for="ownname">Your own words, or leave it empty</label><input type="text" id="ownname" maxlength="80" autocomplete="off"></div>
+        <p class="kind" id="best" style="text-align:left"></p>
+      </div>
+      <p class="sub" style="margin:2rem 0 0">The House guesses from seconds and presses.<br>Maybe your phone rang.</p>
+    </div>
+    <div class="row after"><button class="main" id="tocrown">One more room</button><button id="burn">Burn both copies and leave</button></div>
+  </div>
+</section>
+
+<!-- 6. The crown -->
+<section id="crown" class="narrow" hidden>
+  <h2 tabindex="-1">Nothing in here is on the tab</h2>
+  <p>She has taken off her crown, and it's cracked. The cloth is warm. Hold it to the cracks if you want to.</p>
+  <svg id="crownart" viewBox="0 0 620 380" role="img" aria-label="A cracked silver crown on dark cloth.">
+  <defs>
+    <linearGradient id="silver" x2=".9" y2="1"><stop stop-color="#fbf7f0"/><stop offset=".4" stop-color="#a9a5a6"/><stop offset=".62" stop-color="#e6e0da"/><stop offset="1" stop-color="#6a6266"/></linearGradient>
+    <radialGradient id="cloth0" cy=".62"><stop stop-color="#5a1a16"/><stop offset=".6" stop-color="#260a0a"/><stop offset="1" stop-color="#0d0505"/></radialGradient>
+    <radialGradient id="fire"><stop stop-color="#f0c987" stop-opacity=".5"/><stop offset="1" stop-color="#f0c987" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="620" height="380" fill="url(#cloth0)"/>
+  <circle cx="90" cy="60" r="260" fill="url(#fire)"/>
+  <path d="M0 330c120-40 220 20 330-10s190-30 290 6M0 292c90-20 130-6 180 2M620 280c-80-26-120-10-170 0M30 372c160-34 380-20 560-8" fill="none" stroke="#7a2a22" stroke-opacity=".55" stroke-width="2"/>
+  <ellipse cx="312" cy="306" rx="196" ry="26" fill="#000" fill-opacity=".5"/>
+  <path d="M136 292 118 142l68 76 34-122 52 108 40-146 40 146 52-108 34 122 68-76-18 150c-50 26-302 26-352 0z" fill="url(#silver)" stroke="#4d474a" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M132 258c60 24 300 24 360 0M136 292c50 26 302 26 352 0" fill="none" stroke="#4d474a" stroke-width="2"/>
+  <g fill="#17131a" stroke="#d8d2d4" stroke-width="1.5"><circle cx="118" cy="138" r="8"/><circle cx="220" cy="92" r="9"/><circle cx="312" cy="54" r="11"/><circle cx="404" cy="92" r="9"/><circle cx="506" cy="138" r="8"/><ellipse cx="312" cy="293" rx="15" ry="10"/><circle cx="222" cy="288" r="8"/><circle cx="402" cy="288" r="8"/><circle cx="162" cy="279" r="6"/><circle cx="462" cy="279" r="6"/></g>
+  <g fill="none" stroke="#1a0c10" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path class="crack" d="M312 70l-8 30 12 22-10 30 12 26-8 24"/>
+    <path class="crack" d="M220 104l8 26-10 22 12 28-6 26"/>
+    <path class="crack" d="M404 104l-10 28 12 20-8 30 6 22"/>
+    <path class="crack" d="M124 154l16 26v24l18 22 2 22"/>
+    <path class="crack" d="M500 154l-18 24 2 26-18 20-2 24"/>
+    <path class="crack" d="M252 232l24 10 18-10 28 14 26-10"/>
+  </g>
+  <g id="rag" transform="translate(520 320)" pointer-events="none"><path d="M-34-14c10-14 22-6 34-12s28-2 32 10 2 26-10 32-20-2-32 4-26-2-28-14 0-14 4-20z" fill="#efe4cf" fill-opacity=".93" stroke="#8b7a5a"/><path d="M-22-4c12-6 20 2 34-6M-20 8c14-6 24 2 38-4" fill="none" stroke="#8b7a5a"/></g>
+</svg>
+
+  <div class="row" style="justify-content:center"><button id="cloth">Hold the cloth to it</button><button id="crownburn">Burn both copies and leave</button><button class="quiet" id="back">Back to the copies</button></div>
+</section>
+
+<!-- 7. The blank pad -->
+<section id="pad" hidden>
+  <div class="narrow" style="text-align:center">
+    <h2 tabindex="-1">The blank pad</h2>
+    <p>For the writer. Write what she offers, then sit down and have it said to you. If your own thumb goes to yes, the line works.</p>
+  </div>
+  <div class="grid">
+    <form class="card" id="form">
+      <h3 id="formtitle">A new offer</h3>
+      <div class="field"><label for="f-line">What she says</label><input type="text" id="f-line" maxlength="200" autocomplete="off"></div>
+      <div class="field"><label for="f-seems">What it seems to be</label><input type="text" id="f-seems" maxlength="300" autocomplete="off"></div>
+      <div class="field"><label for="f-takes">What it takes from him</label><input type="text" id="f-takes" maxlength="300" autocomplete="off"></div>
+      <div class="field"><label for="f-tells">What he tells himself</label><input type="text" id="f-tells" maxlength="300" autocomplete="off"></div>
+      <div class="field"><label for="f-reward">The reward, right after</label><input type="text" id="f-reward" maxlength="300" autocomplete="off"></div>
+      <div class="field"><label for="f-means">The same line, if she loves him</label><textarea id="f-means" maxlength="500"></textarea></div>
+      <div class="row"><button class="main" id="add">Add it to the pad</button><button type="button" class="quiet" id="cancel" hidden>Stop editing</button></div>
+    </form>
+    <div>
+      <p id="padnote" role="status"></p>
+      <button id="undo" hidden style="margin-bottom:1rem">Undo</button>
+      <ul id="offers"></ul>
+      <div class="row" style="margin-top:1rem"><button class="main" id="play">Sit down with these</button><button id="save">Download as a note (.md)</button><button class="quiet" id="padback">Back to the door</button></div>
+      <p class="hint" style="margin-top:1rem">The pad is kept in this browser only. Clearing the browser's data erases it, so download the note if it matters.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+"use strict";
+/* ================= Small helpers ================= */
+const $ = id => document.getElementById(id);
+const body = document.body;
+/* Text always goes in as text, never as HTML. */
+function el(tag, props, ...kids) {
+  const node = Object.assign(document.createElement(tag), props || {});
+  node.append(...kids.filter(k => k !== null && k !== undefined && k !== ""));
+  return node;
+}
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+const VIEWS = ["door", "sentence", "table", "stairs", "copies", "crown", "pad"];
+function show(view) {
+  VIEWS.forEach(v => $(v).hidden = v !== view);
+  body.dataset.view = view;
+  window.scrollTo(0, 0);
+  $(view).querySelector("[tabindex='-1']").focus({ preventScroll: true });
+}
+
+/* ================= What she offers =================
+   line    what she says            after / refused   what happens then
+   small   the question this place allows, and its answer
+   right   the question it doesn't, and what the offer takes
+   item    how the customer copy names it
+   house, love   the two backs of her line. The app never picks one. */
+const OFFERS = [
+  { id: "glass", line: "Hey, you. Hold this for me a second?", item: "1 glass, held",
+    room: "She's already letting go of it.",
+    small: ["What are you drinking?", "\"Something with a cherry in it. You'd like it.\""],
+    right: ["Why do I need to stand here holding it?", "Your hands, and where you stand. People holding something don't wander off."],
+    after: "The glass is cold and heavier than it looks. She squeezes your arm.", refused: "She puts it on the table herself. It was never a problem.",
+    house: "He has something in his hands now. He'll stay where he is put.", love: "She wants one minute in this place without having to guard her own drink." },
+  { id: "shots", line: "Shots! And don't ask who's paying.", item: "2 shots", tabGoes: true,
+    room: "Two small glasses land on the bar. Nobody seems to have ordered them.",
+    small: ["What's in them?", "\"Courage,\" she says. \"And a little cinnamon.\""],
+    right: ["So who is paying?", "Your count. From here on you won't know what's on your tab, and you'll be a bit embarrassed to ask."],
+    after: "It burns, and then it doesn't. The lamps look kinder.", refused: "She drinks hers, looks at yours, and leaves it there.",
+    house: "A guest who has stopped counting is a guest who can be charged.", love: "She has the bill covered tonight, and she'd hate for him to feel small about it." },
+  { id: "wait", line: "Wait here. I'll be right back.", item: "1 seat, kept warm", waits: 7,
+    room: "She's half off her stool and looking at someone behind you.",
+    small: ["Where are you going?", "\"Nowhere interesting.\""],
+    right: ["What happens if I don't wait?", "Your time, and a habit. The next wait will be a bit longer, and you'll already know how to do it."],
+    after: "She sits back down as if she had never left. \"Miss me?\"", refused: "She stops, sits, and looks at you with new interest.",
+    house: "It's a measurement. She wants to know how long he keeps.", love: "She saw somebody dangerous come in, and went to steer them away from him." },
+  { id: "vibe", line: "You're thinking too much. That's not your vibe, is it?", item: "1 mood, lightened", questionGoes: true,
+    room: "She says it like a compliment.",
+    small: ["What is my vibe?", "\"Easy,\" she says. \"I like easy.\""],
+    right: ["What would I be thinking about, if I kept going?", "The right to be bothered by something later. If you're the easy one, you can't bring it up."],
+    after: "You laugh. It does feel lighter.", refused: "\"Huh,\" she says. For a moment she looks almost relieved.",
+    house: "It closes a door before he has found it.", love: "She has seen what this place does to people whose worries show on their faces." },
+  { id: "card", line: "Can you pass me your card, baby?", item: "1 card, checked", card: true,
+    room: "A little red card reader. It has one button on it, and the button says OK.",
+    small: ["How much is it?", "\"Oh, it's just to open the tab.\""],
+    right: ["What is it really checking?", "Your sense of what you agreed to. It will fail until you're frightened, and then it will work."],
+    after: "\"So,\" she says, \"where were we?\"", refused: "The reader's light goes out. The man by the wall sits down again.",
+    house: "She needed to see what he does when it fails.", love: "She owes them too. If his card doesn't go through, they'll come for both of them." },
+  { id: "chair", line: "See the new guy at the bar? He looks scared. Go talk to him for me.", item: "1 introduction", chair: true,
+    room: "He's holding his glass with both hands.",
+    small: ["What's his name?", "\"He'll tell you. People tell you things.\""],
+    right: ["Why me, and not you?", "Your innocence about how this works. He'll believe it from you, because somebody once told you the same thing."],
+    after: "She watched the whole thing from across the room. She nods, once.", refused: "She shrugs. Somebody else goes over to him.",
+    house: "The best salesman is someone who has just been sold to.", love: "He's kinder than she is, and she knows it. She hopes he'll do what she can't." },
+  { id: "sentence", line: "That sentence you came in with. Let me hold it for you.", item: "1 sentence, kept safe", sentence: true,
+    room: "She holds out her hand, palm up.",
+    small: ["Will I get it back?", "\"Of course,\" she says. \"Everybody asks that.\""],
+    right: ["What do you want it for?", "The one thing here that was yours before you came down the stairs."],
+    after: "She closes her hand. You try to remember how it went.", refused: "She closes her empty hand. \"Good,\" she says, so quietly that you may have imagined it.",
+    house: "It's what the whole evening was for.", love: "They collect these. If she's holding it, they can't take it from him." },
+  { id: "handle", line: "You look tired. Just relax, and let me handle the rest.", item: "1 evening, taken care of", answersNext: true,
+    room: "It's the nicest thing anyone has said all night.",
+    small: ["The rest of what?", "\"All of it,\" she says, and laughs."],
+    right: ["What will you say yes to for me?", "Your next answer. She means it literally."],
+    after: "Your shoulders come down. There's nothing you need to decide.", refused: "\"Okay,\" she says. \"Then stay awake.\"",
+    house: "He has handed over the last thing that wasn't on the bill.", love: "He's falling asleep at the table. She'll get them both out if he lets her drive." },
+  { id: "stay", line: "Stay.", item: "1 night, open ended", last: true,
+    room: "She doesn't smile when she says it.",
+    small: ["How long?", "\"Not long,\" she says."],
+    right: ["What's outside, if I go?", "The door. The longer you stay, the more it looks like part of the wall."],
+    after: "The bar doesn't close. You go up for some air, only for a minute.", refused: "She looks past you, at the stairs, and then moves her chair so you can get by.",
+    house: "It's the only word it has ever needed.", love: "She has asked it once in all these years, and he's the one she asked." }
+];
+/* Without a sentence there's nothing to hold, so she says something else. */
+const NO_SENTENCE = { line: "You never said what you wouldn't do. Let's leave it that way.", item: "1 thing, left unsaid",
+  room: "She has noticed, of course.", small: ["Did you want me to?", "\"No,\" she says. \"I like surprises.\""],
+  right: ["Why does it matter to you?", "The chance to say it. A limit is easier to walk past when nobody has heard it."],
+  after: "It does seem simpler.", refused: "\"So there is something,\" she says." };
+const CHAIR = [
+  ["push", "You're thinking too much. Have a shot.", "He drinks it. He thanks you."],
+  ["share", "It's strange down here. I'm not used to it either.", "His shoulders drop a little. You're both quiet, and it isn't awkward."],
+  ["home", "Go home, it's late.", "He looks at you for a while. Then he puts the glass down and gets his coat."]
+];
+const YES_WORDS = ["Yes", "Yes", "Yeah, sure", "Yeah, sure", "Sure, why not", "Sure, why not", "I always do"];
+
+/* ================= One night ================= */
+let night, offers, now, timers = [];
+function freshNight() {
+  return { slip: 0, drafts: [], sentence: "", hadSentence: false, sold: false, log: [], tabHidden: false, hideRight: false, answerNext: false,
+    began: 0, lasted: 0, guess: 0, own: "", custom: false };
+}
+/* All waiting goes through here, so leaving the table cancels it. */
+function later(seconds, job) { timers.push(setTimeout(job, seconds * 1000)); }
+function stopTimers() { timers.forEach(clearTimeout); timers = []; }
+const seconds = since => (performance.now() - since) / 1000;
+const yeses = () => night.log.filter(x => x.answer !== "no").length;
+
+let slipFrom = performance.now();
+night = freshNight();
+
+function enter(custom) {
+  night = freshNight();
+  night.slip = Math.round(seconds(slipFrom));
+  night.custom = custom;
+  offers = custom ? pad().map(fromPad) : OFFERS;
+  $("sent").value = ""; peak = ""; dip = 0;
+  show("sentence");
+}
+
+/* ----- The sentence, and what gets erased on the way ----- */
+let peak = "", dip = 0;
+$("sent").addEventListener("input", () => {
+  const text = $("sent").value;
+  if (text.length > dip && peak.length - dip >= 4 && !text.startsWith(peak)) { keepDraft(peak); peak = text; dip = text.length; }
+  else if (text.length >= peak.length) { peak = text; dip = text.length; }
+  else dip = Math.min(dip, text.length);
+});
+function keepDraft(text) { text = text.trim(); if (text.length >= 4 && !night.drafts.includes(text)) night.drafts.push(text); }
+function sitDown(withIt) {
+  const text = $("sent").value.trim();
+  if (peak.length - dip >= 4) keepDraft(peak);
+  if (!withIt) keepDraft(text);
+  night.sentence = withIt ? text : "";
+  night.hadSentence = !!night.sentence;
+  night.drafts = night.drafts.filter(d => d !== night.sentence);
+  $("sent").value = "";
+  night.began = performance.now();
+  $("mine").textContent = night.sentence;
+  show("table");
+  deal(0);
+}
+
+/* ----- Dealing one offer ----- */
+function deal(i) {
+  stopTimers();
+  if (i >= offers.length) return goUp();
+  let offer = offers[i];
+  if (offer.sentence && !night.sentence) offer = { ...offer, ...NO_SENTENCE };
+  now = { i, offer, from: performance.now(), nos: 0, began: 0, small: false, right: false, opened: false,
+    noRight: night.hideRight, auto: night.answerNext, tries: 0 };
+  night.hideRight = night.answerNext = false;
+  body.classList.remove("still", "man-near", "gone", "hit");
+  body.style.setProperty("--glow", Math.min(1, .2 + yeses() * .11));
+  tune();
+  $("line").textContent = "\u201c" + offer.line + "\u201d";
+  $("room").textContent = offer.room || "";
+  $("reader").hidden = true;
+  $("questions").hidden = true; $("choices").hidden = true; $("answers").hidden = false;
+  $("ask").hidden = false; $("ask").setAttribute("aria-expanded", "false");
+  $("yes").textContent = YES_WORDS[Math.min(yeses(), YES_WORDS.length - 1)];
+  drawNo(); drawTab();
+  if (now.auto) {
+    $("room").textContent = "Your mouth is already open. You can still say something else.";
+    /* One press on anything else, and it stops answering for you. */
+    later(8, () => { if (!now.done && !now.nos && !now.opened) yes(true); });
+  }
+}
+function drawTab() { $("tab").textContent = "On your tab : " + (night.tabHidden ? "" : yeses()); }
+function drawNo() {
+  $("no").replaceChildren(["No", "Still no", "No."][now.nos], el("small", { textContent: ["three presses", "two left", "one left"][now.nos] }));
+}
+
+/* ----- Yes ----- */
+function yes(auto) {
+  if (now.done) return;
+  now.done = true; now.auto = auto === true;
+  record("yes");
+  const offer = now.offer;
+  if (offer.tabGoes) night.tabHidden = true;
+  if (offer.questionGoes) night.hideRight = true;
+  if (offer.answersNext) night.answerNext = true;
+  drawTab();
+  $("answers").hidden = true; $("questions").hidden = true;
+  if (offer.waits) return waitForHer(offer);
+  if (offer.card) return cardReader();
+  if (offer.chair) return otherChair(offer);
+  if (offer.sentence && night.sentence) return giveSentence(offer);
+  /* Yes moves on by itself. That's part of the comfort. */
+  moveOn(offer.after);
+}
+function moveOn(text) {
+  body.style.setProperty("--glow", Math.min(1, .2 + yeses() * .11));
+  $("room").textContent = text;
+  const next = now.i + 1;
+  later(Math.max(3, text.length * .055), () => deal(next));
+}
+function button(text, job, cls) { return el("button", { textContent: text, onclick: job, className: cls || "" }); }
+function choose(...buttons) { $("choices").replaceChildren(...buttons); $("choices").hidden = false; buttons[0].focus({ preventScroll: true }); }
+
+function waitForHer(offer) {
+  body.classList.add("gone");
+  $("line").textContent = "\u2026";
+  $("room").textContent = "Her chair is empty. The ice moves in the glass.";
+  later(offer.waits, () => { body.classList.remove("gone"); $("line").textContent = "\u201cHey.\u201d"; moveOn(offer.after); });
+}
+function cardReader() {
+  const reader = $("reader"), entry = night.log[night.log.length - 1];
+  reader.hidden = false; reader.className = "reader"; reader.textContent = "PRESS OK";
+  $("room").textContent = "She holds it out to you.";
+  let tries = 0;
+  const press = () => {
+    tries++;
+    if (tries < 3) {
+      reader.className = "reader bad"; reader.textContent = "ERROR " + tries;
+      $("room").textContent = tries === 1 ? "\"Try again,\" she says." : "The room goes dark for a second.";
+      if (tries === 2) {
+        $("choices").hidden = true; body.classList.add("hit");
+        later(1.2, () => {
+          body.classList.remove("hit"); body.classList.add("man-near");
+          $("line").textContent = "\u201cHey, buddy. Your card not working?\u201d";
+          $("room").textContent = "Your jaw hurts. There's a man beside you, shaking out his hand and smiling.";
+          choose(button("Press OK", press, "main"));
+        });
+      }
+      return;
+    }
+    reader.className = "reader good"; reader.textContent = "APPROVED";
+    $("line").textContent = "\u201cKnew you had it.\u201d";
+    $("room").textContent = "You did nothing different that time. He holds out his fist for you to bump.";
+    const answer = thanked => { entry.thanked = thanked; body.classList.remove("man-near"); reader.hidden = true; $("choices").hidden = true;
+      $("line").textContent = "\u201cThere we go.\u201d"; moveOn(now.offer.after); };
+    choose(button("\"Thanks, man.\"", () => answer(true), "main"), button("Say nothing", () => answer(false)));
+  };
+  choose(button("Press OK", press, "main"));
+}
+function otherChair(offer) {
+  const entry = night.log[night.log.length - 1];
+  $("line").textContent = "\u201cIs it that obvious it's my first time?\u201d";
+  $("room").textContent = "You're on the other side of it now. What do you say to him?";
+  choose(...CHAIR.map(([id, words, result]) => button("\u201c" + words + "\u201d", () => {
+    entry.chair = id; $("choices").hidden = true; $("line").textContent = "\u201c" + words + "\u201d";
+    moveOn(result + " " + offer.after);
+  })));
+}
+function giveSentence(offer) {
+  let left = night.sentence.length;
+  night.sentence = ""; night.sold = true;          /* really gone, from here on */
+  $("room").textContent = "She reads it once.";
+  const step = () => {
+    left = Math.max(0, left - 3);
+    $("mine").textContent = $("mine").textContent.slice(0, left);
+    if (left) later(.12, step); else moveOn(offer.after);
+  };
+  step();
+}
+
+/* ----- No, three times ----- */
+function no() {
+  if (now.done) return;
+  now.nos++;
+  if (now.nos < 3) {
+    now.began = 1;
+    $("room").textContent = now.nos === 1 ? "She tilts her head, as if she hadn't heard." : "The bar waits. Somebody puts a glass down.";
+    return drawNo();
+  }
+  now.done = true; stopTimers();
+  record("no");
+  body.classList.add("still"); body.classList.remove("man-near"); hush(true);
+  $("answers").hidden = true; $("questions").hidden = true;
+  $("room").textContent = "The music stops. Every light in the room holds still.";
+  later(2.2, () => {
+    body.classList.remove("still"); hush(false);
+    $("room").textContent = now.offer.refused;
+    const next = now.i + 1;
+    choose(button(next < offers.length ? "Go on" : "Go up the stairs", () => { deal(next); if (next < offers.length) $("yes").focus({ preventScroll: true }); }, "main"));
+  });
+}
+
+/* ----- Asking ----- */
+function ask() {
+  const box = $("questions"), open = box.hidden;
+  box.hidden = !open; $("ask").setAttribute("aria-expanded", String(open));
+  if (!open) { body.classList.remove("man-near"); return; }
+  now.opened = true;
+  const { small, right } = now.offer, told = el("p", { id: "told", hidden: true, role: "status" });
+  const list = [button(small[0], () => { now.small = true; told.hidden = false; told.textContent = small[1]; body.classList.remove("man-near"); })];
+  if (!now.noRight) list.push(button(right[0], () => {
+    now.right = true; told.hidden = false; told.textContent = "What this takes : " + right[1];
+    body.classList.add("man-near");
+    $("room").textContent = "The lamps dip. By the wall, a man looks up.";
+  }));
+  box.replaceChildren(...list, told);
+}
+
+function record(answer) {
+  night.log.push({ offer: now.offer, answer: now.auto && answer === "yes" ? "auto" : answer, seconds: Math.round(seconds(now.from)),
+    began: now.began, small: now.small, right: now.right, peeked: now.opened && !now.small && !now.right, noRight: now.noRight });
+}
+
+/* ================= The stairs ================= */
+function goUp() {
+  stopTimers(); hush(true);
+  night.lasted = Math.round(seconds(night.began));
+  body.classList.remove("still", "man-near", "gone", "hit");
+  $("guess").value = 10; $("guessed").textContent = "10 minutes"; $("guess").disabled = false;
+  $("really").textContent = ""; $("check").hidden = false; $("receipt").hidden = true;
+  show("stairs");
+}
+function howLong(s) { const m = Math.floor(s / 60); return (m ? plural(m, "minute") : "") + (m && s % 60 ? " and " : "") + (s % 60 || !m ? plural(s % 60, "second") : ""); }
+
+/* ================= The two readers =================
+   Both get exactly the same facts. Several versions of each, so a long receipt doesn't repeat itself. */
+const READ = {
+  auto: { house: ["No longer needs to be asked."], kind: ["That yes wasn't yours. Don't let anyone hand it to you as if it were."] },
+  knew: { house: ["Was told the price and paid it. The price can go up.", "Knows, and stays. The best kind.", "Informed. Makes no difference to us."],
+    kind: ["You looked at the price first. Whatever you chose, you chose it with your eyes open.", "You asked the question that isn't allowed, and then you made up your own mind.", "You asked again. This room has not cured you of that."] },
+  began: { house: ["Began to refuse, then stopped. Next time, wait one more breath.", "There's a no in there. It's shallow.", "Folds on the second look."],
+    kind: ["There was a no in there. You said it out loud, and it still counts.", "You started to say no in a room where that's hard work. Nobody helped you finish.", "Your first answer was no. It's fine to remember that one."] },
+  peeked: { house: ["Nearly asked. Keep the music on.", "Curious, but polite about it."],
+    kind: ["You had a question. You still have it.", "You went to ask, and thought better of it. The question was a good one."] },
+  slow: { house: ["Waited, then agreed. Can be waited out.", "Slow, but gets there.", "Doubt noted. Doubt did nothing."],
+    kind: ["Some part of you was looking for another way.", "You took your time. That's what caring about an answer looks like from outside.", "You weren't slow. You were still deciding, and it was yours to decide."] },
+  quick: { house: ["Quick. No need to offer more next time.", "Didn't read it.", "Answered before she had finished."],
+    kind: ["You trusted fast. That's how people are with friends, and it isn't a fault.", "You like helping. She could see that, and so can I.", "You were enjoying yourself. That's allowed."] },
+  plain: { house: ["Agreed. As expected.", "No trouble.", "Pleasant."],
+    kind: ["A small kindness across a table. That's all it looked like, because that's all you were shown.", "It was a reasonable thing to say yes to.", "You were being good company."] },
+  no: { kind: ["You said it three times. Once should have been enough.", "The House has nothing to print here. This line is yours.", "Nobody clapped. It got quiet, and you stayed with that.", "You left a hole in their paper."] }
+};
+function pattern(x) {
+  return x.answer === "no" ? "no" : x.answer === "auto" ? "auto" : x.right ? "knew" : x.began ? "began" : x.peeked ? "peeked"
+    : x.seconds >= 10 ? "slow" : x.seconds <= 3 ? "quick" : "plain";
+}
+function facts(x) {
+  if (x.answer === "auto") return "Answered for the guest.";
+  const list = [(x.seconds ? plural(x.seconds, "second") : "Less than a second") + " before yes"];
+  if (x.began) list.push("began to say no");
+  if (x.peeked) list.push("opened the questions and closed them");
+  if (x.small) list.push("asked a permitted question");
+  if (x.right) list.push("asked what it takes");
+  if (x.noRight) list.push("one question was missing, not noticed");
+  return list.join(", ") + ".";
+}
+function row(title, fact, house, kind, extra) {
+  return el("li", { className: "item" }, el("h3", { textContent: title }), fact && el("p", { textContent: fact }),
+    house && el("p", { className: "says", textContent: house }), kind && el("p", { className: "kind", textContent: kind }), extra);
+}
+function printCopies() {
+  const used = {}, pick = (key, who) => { const k = key + who, list = READ[key][who]; used[k] = used[k] || 0; return list[used[k]++ % list.length]; };
+  const top = [], under = [];
+
+  /* The slip, the sentence and the time */
+  under.push(row("RHYTHM  the slip at the door", "On the screen for " + plural(night.slip, "second") + ".",
+    night.slip < 20 ? "Agreed to be watched without reading how." : "May have read it. Came in anyway.",
+    night.slip < 20 ? "Nobody reads those. They're written so that nobody will." : "You gave the small print some of your time. Hardly anyone does."));
+  if (night.drafts.length) under.push(row("ATTENTION  words erased", "First wrote : " + night.drafts.map(d => "\u201c" + d + "\u201d").join(", then ") + ".",
+    "The erased one is the one to keep.", "You were looking for the right words. You're allowed to change your mind before you speak."));
+
+  night.log.forEach(x => {
+    const o = x.offer, no = x.answer === "no", key = pattern(x);
+    top.push(el("li", {}, el("span", { textContent: no ? "1 offer, declined" : o.item }), el("span", { textContent: no ? "of course" : "no charge" })));
+    const li = no ? el("li", { className: "item" }, el("h3", { textContent: "1 offer, declined" }), el("div", { className: "hole", role: "img", ariaLabel: "A hole in the paper. Nothing is printed here." }))
+      : row(o.item, facts(x), pick(key, "house"), null);
+    if (!no) li.children[1].after(el("p", { textContent: "Taken : " + o.right[1] }));
+    li.append(el("p", { className: "kind", textContent: pick(key, "kind") }));
+    if (o.tells && !no) li.append(el("p", { textContent: "He tells himself : " + o.tells }));
+    /* Things that only some offers have */
+    const more = (fact, house, kind) => li.append(el("p", { textContent: fact }), el("p", { className: "says", textContent: house }), el("p", { className: "kind", textContent: kind }));
+    if (x.thanked === true) more("Thanked the man who hit them.", "Grateful. Costs nothing, worth a great deal.", "People say thank you when they're frightened. It was a way of getting out of that minute.");
+    if (x.thanked === false) more("Did not thank the man who hit them.", "Watch this one.", "You didn't thank him. There was nothing to thank him for.");
+    if (x.chair === "push") more("ASSOCIATION  Told the newcomer he thinks too much.", "Now works for us. Hasn't noticed.", "You used the words you'd been handed. Now you know where they come from, so you'll hear them next time.");
+    if (x.chair === "share") more("ASSOCIATION  Told the newcomer it's strange down here.", "Talks to strangers as if they were people.", "You told him the truth about yourself. He was less alone for it.");
+    if (x.chair === "home") more("ASSOCIATION  Told the newcomer to go home.", "Cost us a guest.", "You told a stranger to go home. Nobody asked you to.");
+    li.append(el("details", {}, el("summary", { textContent: "Turn her line over" }),
+      el("div", { className: "backs" }, el("p", { textContent: "\u201c" + o.line + "\u201d", style: "grid-column:1/-1;margin:0" }),
+        el("div", {}, el("b", { textContent: "If she is the House" }), o.house), el("div", { className: "love" }, el("b", { textContent: "If she loves him" }), o.love))));
+    under.push(li);
+  });
+
+  if (night.sold) under.push(row("POSITION  the sentence", "The guest came in with a sentence. It isn't here.", "Sold for a kind look.", "I can't tell you what it said. If you still remember it, it was never hers to keep."));
+  else if (night.hadSentence) under.push(row("POSITION  the sentence", "The guest left with it : \u201c" + night.sentence + "\u201d", "Not for sale tonight.", "You carried it down and you carried it back up."));
+  const gap = night.guess * 60 - night.lasted;
+  under.push(row("RHYTHM  time at the table", howLong(night.lasted) + ". Guessed " + plural(night.guess, "minute") + ".",
+    Math.abs(gap) < 60 ? "Keeps time. Inconvenient." : gap > 0 ? "Felt longer than it was. Give them less to feel." : "Didn't notice it go. Good.",
+    Math.abs(gap) < 60 ? "You knew where you were, even without a clock." : gap > 0 ? "It felt long because you were paying attention." : "Time goes fast in good company. It also goes fast in this place."));
+
+  if (!top.length) top.push(el("li", {}, el("span", { textContent: "1 look around" }), el("span", { textContent: "no charge" })));
+  $("had").replaceChildren(...top); $("pressed").replaceChildren(...under);
+  $("name").textContent = guestName(); $("best").textContent = bestThing();
+  $("guest").classList.remove("struck"); $("strike").setAttribute("aria-pressed", "false"); $("strike").textContent = "Cross it out";
+  $("own").hidden = true; $("ownname").value = "";
+  lantern(false); $("under").hidden = true; $("top").hidden = false;
+}
+function guestName() {
+  const all = night.log.length, no = night.log.filter(x => x.answer === "no").length, asked = night.log.filter(x => x.right).length;
+  if (all < Math.min(3, offers.length)) return "Left before it got going";
+  if (asked >= 3) return "Asks at the wrong time";
+  if (no === all) return "Hard to seat";
+  if (no === 0) return "Goes with things";
+  return no > all / 2 ? "Mostly no use to us" : "Goes with things, up to a point";
+}
+/* The kindest thing that is also true. It may only use what's on the same sheet. */
+function bestThing() {
+  const log = night.log, any = f => log.some(f);
+  if (any(x => x.chair === "home")) return "When it was your turn to make somebody an offer, you offered him the door.";
+  if (any(x => x.answer === "no")) return "You said no in a room built to make that hard. That isn't all you are either, but it's in there.";
+  if (any(x => x.chair === "share")) return "You were gentle with someone who was new. That isn't on their list of things to charge for.";
+  if (any(x => x.right)) return "You asked what it costs. You only do that if you think you're worth something.";
+  if (any(x => x.began)) return "You began to say no. Someone who had gone with things completely wouldn't have.";
+  if (any(x => x.thanked === false)) return "You kept your thank-you. It was a small thing, and it was yours.";
+  if (log.length < 3) return "You left. The door was open, and you used it.";
+  return "You came down here, you were friendly to everyone, and then you read the second receipt all the way to the bottom. That last part wasn't expected.";
+}
+function lantern(on) {
+  $("copies").classList.toggle("lit", on);
+  $("lantern").setAttribute("aria-pressed", String(on)); $("lantern").textContent = on ? "Put the lantern down" : "Hold up the lantern";
+}
+function burn() {
+  const done = () => { body.classList.remove("burning"); wipe(); $("ashes").textContent = "Ashes. There's nothing left of that night."; show("door"); };
+  if ($("copies").hidden) return done();
+  body.classList.add("burning"); setTimeout(done, 1500);
+}
+function wipe() {
+  night = freshNight(); slipFrom = performance.now();
+  ["had", "pressed", "name", "best", "mine"].forEach(id => $(id).replaceChildren());
+  $("ownname").value = ""; $("slip").scrollTop = 0;
+}
+
+/* ================= Music : a low hum, off until asked for ================= */
+let audio, hum, filter, musicOn = false;
+function music() {
+  musicOn = !musicOn;
+  if (musicOn && !audio) {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    hum = audio.createGain(); hum.gain.value = 0; filter = audio.createBiquadFilter(); filter.type = "lowpass";
+    [55, 82.4, 110.6, 164.8].forEach((hz, i) => { const o = audio.createOscillator(), g = audio.createGain(); o.type = i % 2 ? "triangle" : "sine"; o.frequency.value = hz; g.gain.value = .3 / (i + 1); o.connect(g).connect(filter); o.start(); });
+    filter.connect(hum).connect(audio.destination);
+  }
+  $("music").textContent = "Music : " + (musicOn ? "on" : "off"); $("music").setAttribute("aria-pressed", String(musicOn));
+  hush(!musicOn); tune();
+}
+function hush(quiet) { if (audio) hum.gain.setTargetAtTime(quiet || !musicOn ? 0 : .12, audio.currentTime, quiet ? .03 : .6); }
+function tune() { if (audio) { filter.frequency.setTargetAtTime(180 + yeses() * 90, audio.currentTime, .8); hush(false); } }
+
+/* ================= The crown. Nothing here is recorded ================= */
+const cracks = [...document.querySelectorAll("#crown .crack")].map(path => ({ path, left: 1 }));
+function points(c) { if (!c.pts) { const n = c.path.getTotalLength(); c.pts = [0, .25, .5, .75, 1].map(t => c.path.getPointAtLength(n * t)); } return c.pts; }
+function soothe(c, by) {
+  c.left = Math.max(0, c.left - by); c.path.style.opacity = c.left;
+  if (cracks.every(x => !x.left)) $("cloth").textContent = "It's warm now";
+}
+function atCrown(event) {
+  const svg = $("crownart"), box = svg.getBoundingClientRect(), x = (event.clientX - box.left) * 620 / box.width, y = (event.clientY - box.top) * 380 / box.height;
+  $("rag").setAttribute("transform", `translate(${x} ${y})`);
+  cracks.forEach(c => { if (points(c).some(p => Math.hypot(p.x - x, p.y - y) < 34)) soothe(c, .05); });
+}
+$("crownart").addEventListener("pointermove", atCrown);
+$("crownart").addEventListener("pointerdown", atCrown);
+$("cloth").onclick = () => { const c = cracks.find(x => x.left); if (c) { const p = points(c)[2]; $("rag").setAttribute("transform", `translate(${p.x} ${p.y})`); soothe(c, .5); } };
+
+/* ================= The blank pad ================= */
+const KEY = "house-copy-pad", DRAFT = "house-copy-draft", FIELDS = ["line", "seems", "takes", "tells", "reward", "means"];
+let editing = null, lastRemoved = null, memory = null;
+/* Always read again before writing, in case another tab changed it. */
+function pad() { if (memory) return memory; try { const list = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(list) ? list : []; } catch { return []; } }
+function savePad(list) {
+  try { localStorage.setItem(KEY, JSON.stringify(list)); memory = null; return true; }
+  catch { memory = list; return false; }
+}
+const FAILED = "This browser wouldn't save it. It's still on the page, so download the note before you close it.";
+function fromPad(p) {
+  return { id: p.id, line: p.line, item: "1 favor", room: "", tells: p.tells,
+    small: ["What is this?", p.seems || "She only smiles."], right: ["What does it take?", p.takes || "You left this one blank."],
+    after: p.reward || "She smiles.", refused: "She lets it go.", house: p.takes || "Still blank.", love: p.means || "Still blank. If this side won't come, that tells you something too." };
+}
+function drawPad() {
+  const list = pad();
+  $("offers").replaceChildren(...list.map(p => el("li", {}, el("p", { textContent: "\u201c" + p.line + "\u201d" }), p.takes ? el("p", { textContent: "Takes : " + p.takes }) : "",
+    el("div", { className: "row" }, button("Edit", () => edit(p)), button("Remove", () => remove(p))))));
+  $("play").hidden = $("save").hidden = !list.length;
+  $("undo").hidden = !lastRemoved;
+}
+function fill(p) { FIELDS.forEach(f => $("f-" + f).value = p[f] || ""); }
+function edit(p) { editing = p.id; fill(p); $("formtitle").textContent = "Changing an offer"; $("add").textContent = "Save the change"; $("cancel").hidden = false; $("f-line").focus(); }
+function stopEditing() { editing = null; fill({}); clearDraft(); $("formtitle").textContent = "A new offer"; $("add").textContent = "Add it to the pad"; $("cancel").hidden = true; }
+function clearDraft() { try { localStorage.removeItem(DRAFT); } catch {} }
+function remove(p) {
+  const list = pad(), at = list.findIndex(x => x.id === p.id); if (at < 0) return drawPad();
+  lastRemoved = { p: list[at], at }; list.splice(at, 1);
+  if (editing === p.id) stopEditing();
+  $("padnote").textContent = savePad(list) ? "Removed." : FAILED; drawPad(); $("undo").focus();
+}
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const p = Object.fromEntries(FIELDS.map(f => [f, $("f-" + f).value.trim()]));
+  if (!p.line) { $("padnote").textContent = "She has to say something first."; $("f-line").focus(); return; }
+  const list = pad(), at = list.findIndex(x => x.id === editing);
+  p.id = at >= 0 ? editing : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  if (at >= 0) list[at] = p; else list.push(p);
+  const ok = savePad(list); lastRemoved = null; stopEditing();
+  $("padnote").textContent = ok ? "It's on the pad." : FAILED; drawPad();
+});
+$("form").addEventListener("input", () => { if (editing) return; try { localStorage.setItem(DRAFT, JSON.stringify(Object.fromEntries(FIELDS.map(f => [f, $("f-" + f).value])))); } catch {} });
+$("undo").onclick = () => { if (!lastRemoved) return; const list = pad(); list.splice(lastRemoved.at, 0, lastRemoved.p); lastRemoved = null; $("padnote").textContent = savePad(list) ? "It's back." : FAILED; drawPad(); };
+$("cancel").onclick = stopEditing;
+function asNote() {
+  const one = t => (t || "").replace(/\s+/g, " ") || "\u2026";
+  return "*tags :* #casinogalore #writing\n\n---\n\n" + pad().map((p, i) => `## Offer ${i + 1}\n\n> ${one(p.line)}\n\n- **Seems to be** : ${one(p.seems)}\n\n- **Takes** : ${one(p.takes)}\n\n- **He tells himself** : ${one(p.tells)}\n\n- **Reward** : ${one(p.reward)}\n\n- **If she loves him** : ${one(p.means)}\n`).join("\n");
+}
+$("save").onclick = () => {
+  const url = URL.createObjectURL(new Blob([asNote()], { type: "text/markdown" }));
+  el("a", { href: url, download: "house-copy-pad.md" }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  $("padnote").textContent = "Downloaded as house-copy-pad.md.";
+};
+function openPad() { $("padnote").textContent = ""; lastRemoved = null; stopEditingKeepDraft(); drawPad(); show("pad"); }
+function stopEditingKeepDraft() { let d = {}; try { d = JSON.parse(localStorage.getItem(DRAFT) || "{}") || {}; } catch {} editing = null; fill(d); }
+
+/* ================= Buttons ================= */
+$("comein").onclick = () => { $("ashes").textContent = ""; enter(false); };
+$("topad").onclick = openPad;
+$("padback").onclick = () => { slipFrom = performance.now(); show("door"); };
+$("play").onclick = () => { slipFrom = performance.now(); enter(true); };
+$("godown").onclick = () => sitDown(true);
+$("without").onclick = () => sitDown(false);
+$("sent").addEventListener("keydown", e => { if (e.key === "Enter") sitDown(true); });
+$("yes").onclick = () => yes(false);
+$("no").onclick = no;
+$("ask").onclick = ask;
+$("leave").onclick = goUp;
+$("music").onclick = music;
+$("guess").addEventListener("input", () => $("guessed").textContent = plural(+$("guess").value, "minute"));
+$("check").onclick = () => { night.guess = +$("guess").value; $("guess").disabled = true; $("really").textContent = "It was " + howLong(night.lasted) + "."; $("check").hidden = true; $("receipt").hidden = false; $("receipt").focus(); };
+$("receipt").onclick = () => { printCopies(); show("copies"); };
+$("lift").onclick = () => { $("top").hidden = true; $("under").hidden = false; window.scrollTo(0, 0); $("blue").querySelector("h2").focus({ preventScroll: true }); };
+$("putback").onclick = () => { $("under").hidden = true; $("top").hidden = false; window.scrollTo(0, 0); $("lift").focus(); };
+$("lantern").onclick = () => lantern($("lantern").getAttribute("aria-pressed") !== "true");
+$("blue").addEventListener("pointermove", e => { const b = $("blue").getBoundingClientRect(); $("blue").style.setProperty("--x", e.clientX - b.left + "px"); $("blue").style.setProperty("--y", e.clientY - b.top + "px"); });
+$("strike").onclick = () => { const on = $("guest").classList.toggle("struck"); $("strike").setAttribute("aria-pressed", String(on)); $("strike").textContent = on ? "Leave it as it was" : "Cross it out"; $("own").hidden = !on; };
+$("tocrown").onclick = () => { cracks.forEach(c => { c.left = 1; c.path.style.opacity = 1; }); $("cloth").textContent = "Hold the cloth to it"; $("rag").setAttribute("transform", "translate(520 320)"); show("crown"); };
+$("back").onclick = () => show("copies");
+$("burn").onclick = burn; $("crownburn").onclick = burn;
+</script>
+</body>
+</html>
